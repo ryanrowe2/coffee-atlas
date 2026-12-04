@@ -8,19 +8,21 @@ Developed from an earlier coffee-quiz prototype, this independent application de
 
 [![Python checks](https://github.com/ryanrowe2/coffee-recommendation-prototype/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ryanrowe2/coffee-recommendation-prototype/actions/workflows/ci.yml)
 
+[Quick start](#quick-start) · [System architecture](#system-architecture) · [Recommendation algorithm](#recommendation-algorithm)
+
 ## Product Demonstration
 
-### 1. Share your preferences
-
-Select your brewing method, roast, flavor notes, caffeine level, milk preference and coffee style.
-
-![Coffee Atlas preference interface](docs/screenshots/preference-entry-desktop.png)
-
-### 2. Discover your recommendations
+### Discover your recommendations
 
 Receive three ranked coffee recommendations with personalized explanations, transparent match scores and illustrative shopping cart links.
 
 ![Coffee Atlas recommendation results](docs/screenshots/recommendations-desktop.png)
+
+### Share your preferences
+
+Select your brewing method, roast, flavor notes, caffeine level, milk preference and coffee style.
+
+![Coffee Atlas preference interface](docs/screenshots/preference-entry-desktop.png)
 
 **Mobile experience:** [Preference form](docs/screenshots/preference-entry-mobile.png) · [Recommendation results](docs/screenshots/recommendations-mobile.png)
 
