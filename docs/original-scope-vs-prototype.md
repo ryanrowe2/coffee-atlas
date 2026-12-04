@@ -10,7 +10,7 @@ This matrix was developed after examining the original Python demo and the techn
 | Authentication | Optional webhook HMAC verification | Mandatory signature validation | Signature required for any external webhook; blocked if unconfigured |
 | Ranking | Weighted deterministic scorer | OpenAI selects three eligible catalog entries | Deterministic weighted scorer with explainable contribution breakdown |
 | Model output | Not applicable | Structured JSON, strict candidate keys, validated retries | Not applicable: no OpenAI calls |
-| Catalog | Three demonstration products | Active/seasonal real product eligibility | Nine wholly synthetic records, eight active; three caffeine-compatible choices per option, strict catalog validator |
+| Catalog | Three demonstration products | Active/seasonal real product eligibility | Nine wholly synthetic records, eight active; at least three caffeine-compatible choices per option, strict catalog validator |
 | Availability | No eligible-product filtering | Active and monthly availability flags | Manual `active` flag only; no live inventory |
 | Persistence | JSON files, raw payloads | Persistent records and duplicate state | SQLite records with catalog digest/version, no raw payloads, webhook and browser-form idempotency |
 | API | Health, preview and saved result retrieval | Shopify-readable result contract | Health, validated preview, stored result retrieval |
