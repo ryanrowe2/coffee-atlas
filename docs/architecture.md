@@ -2,22 +2,26 @@
 
 ## Components
 
+The same preference model and ranking engine serve the browser form, signed webhook and JSON preview. The saved-result paths write to SQLite; the preview returns rankings directly.
+
 ```mermaid
 flowchart TD
-    Browser[Local browser preference form] -->|CSRF-checked POST| Flask[Flask routes]
-    Mock[Signed Typeform-style webhook] -->|HMAC-SHA256| Flask
-    Flask --> Normalize[Strict preference normalization]
-    Normalize --> Rank[Deterministic weighted scorer]
-    Catalog[Validated synthetic JSON catalog] --> Rank
-    Rank --> Store[(SQLite idempotent response store)]
-    Store --> API[JSON recommendation API]
+    Browser[Browser questionnaire] --> Flask[Flask routes]
+    Mock[Signed Typeform-style webhook] --> Flask
+    Client[JSON preview request] --> Flask
+    Flask --> Normalize[Normalize preferences]
+    Normalize --> Rank[Filter, score and rank]
+    Catalog[Validated sample coffee catalog] --> Rank
+    Rank --> Store[(SQLite saved results)]
+    Store --> API[Saved recommendation API]
+    Rank --> Preview[JSON preview without persistence]
     Store --> Result[Jinja results page]
     API --> Browser
     Result --> Browser
-    Result --> Preview[Illustrative Shopify-style cart URL]
+    Result --> Cart[Example Shopify cart URL]
 ```
 
-This is the **implemented local architecture**. The production Shopify/Liquid/OpenAI flow described later is a proposal only.
+The preview route returns results immediately; the form and webhook routes save results for later retrieval.
 
 ## Separation of responsibilities
 
@@ -26,7 +30,7 @@ This is the **implemented local architecture**. The production Shopify/Liquid/Op
 | `app/__init__.py` | Explicit Flask factory, dependencies, storage initialization |
 | `app/config.py` | Typed environment configuration, local/production modes, trust-boundary validation |
 | `app/preferences.py` | Typeform field-ref extraction, normalization, strict vocabulary, response-ID validation |
-| `app/catalog.py` | Catalog schema validation, active status, synthetic products |
+| `app/catalog.py` | Catalog schema validation, active status, sample product data |
 | `app/recommendations.py` | Weighted scoring, tie-breaking, match reasons, cart URL formatting |
 | `app/security.py` | HMAC-SHA256 Typeform verification and CORS origin validation |
 | `app/storage.py` | SQLite durability, hash-based idempotency, privacy-limited record storage |
@@ -41,7 +45,7 @@ This is the **implemented local architecture**. The production Shopify/Liquid/Op
 2. `POST /demo/submit` checks CSRF, validates selections, normalizes aliases, and builds a `Preferences` instance.
 3. The scoring engine selects active, caffeine-compatible candidates, sorts by `(-score, title.casefold(), key)`, and keeps exactly three; zero-score suggestions are marked exploratory.
 4. One SQLite transaction writes the sanitized answer set, catalog digest, algorithm version, recommendation snapshot and a hashed form nonce. Concurrent repeats of the same form nonce return the original response ID; changed answers with the same nonce produce HTTP 409.
-5. HTTP `303` redirects to `/results/<token>`; the results page renders a local synthetic product lineup and links to its read-only JSON representation.
+5. HTTP `303` redirects to `/results/<token>`; the results page renders a sample coffee lineup and links to its read-only JSON representation.
 
 ### Mock Typeform webhook (implemented)
 
@@ -53,13 +57,17 @@ This is the **implemented local architecture**. The production Shopify/Liquid/Op
 
 ### Data contracts
 
-**Input:** `brew_method`, `roast_level`, `flavor_notes` (array), `caffeine_level`, `milk_preference`, `style_preference`, and optional `extra_notes`. A request must include at least one **structured** preference; free-text notes are discarded for scoring. The supported vocabulary is defined in `app/preferences.py` and reflected by the form options.
+**Input:** `brew_method`, `roast_level`, `flavor_notes` (array), `caffeine_level`, `milk_preference`, `style_preference`, and optional `extra_notes`. A request must include at least one of the six scoring preferences. Optional legacy notes are accepted by the API but do not affect results or storage. The supported vocabulary is defined in `app/preferences.py` and reflected by the form options.
 
 **Typeform field refs:** `brew_method`, `flavor_notes`, `roast_level`, `caffeine_level`, `milk_preference`, `style_preference`, `extra_notes`. This is a field reference contract; a real Typeform form would need to be configured explicitly. Other answer fields, including unrelated questions without configured refs, are ignored and not stored. Duplicate known field refs or unsupported answer types on recognized fields produce an error.
 
-**Response:** `response_id`, `status`, `created_at`, `catalog_digest`, `algorithm_version`, `preferences`, `recommendations`, and `cart_preview_only`. Each recommendation includes `rank`, `product_key`, `title`, `price`, `handle`, a **synthetic** `variant_id`, `palette`, `style`, `score`, `match_quality`, `score_breakdown`, `why`, and illustrative `cart_preview_url` / `product_preview_url` strings using the reserved `.example` domain. The API never returns raw webhook bodies or free-text notes.
+**Response:** `response_id`, `status`, `created_at`, `catalog_digest`, `algorithm_version`, `preferences`, `recommendations`, and `cart_preview_only`. Each recommendation includes `rank`, `product_key`, `title`, `price`, `handle`, an example `variant_id`, `palette`, `style`, `score`, `match_quality`, `score_breakdown`, `why`, and illustrative `cart_preview_url` / `product_preview_url` strings using the reserved `.example` domain. The API never returns raw webhook bodies or free-text notes.
 
 **Catalog:** JSON array of products with unique `key` and `variant_id`, `title`, `handle`, decimal-string `price`, `active` boolean, `availability_type` (`always` or `monthly`), local illustration `palette`, explicit `style` category, and trait categories. The catalog must contain at least three active caffeine-compatible products for each supported caffeine choice; invalid data fails startup.
+
+## Example recommendation
+
+For the desktop demonstration, a light-roast, pour-over, citrus, decaf and bright-style request filters the nine catalog entries to three active decaf coffees. Mistline Decaf earns 17 points (5 + 4 + 3 + 3 + 2); Evening Decaf and Midnight Decaf each earn 3 for caffeine. Both the HTML cards and the API use the same saved point breakdown. The browser form redirects to the saved result; the preview endpoint returns the same ranking without writing a record.
 
 ## HTTP status contract
 
@@ -84,7 +92,7 @@ SQLite stores a response identifier, submission timestamp, SHA-256 fingerprint f
 
 The response token is a bearer-capability to fetch **non-sensitive** preference selections. A public customer deployment requires an authorization/privacy design, retention policy, access logging policy, and likely a different identity model. Public error responses intentionally omit exception details and stack traces.
 
-## Proposed production flow — NOT implemented
+## Original production proposal
 
 ```mermaid
 flowchart LR
@@ -99,7 +107,7 @@ flowchart LR
     ShopResults --> Feedback[Feedback endpoint]
 ```
 
-This future architecture would require authorized store access, real variant/catalog data, Typeform configuration, model credentials, validated three-product outputs, failure recovery, native cart integration, CORS policies and deployment. Nothing in this diagram claims that those external services were connected or tested.
+This future architecture would require authorized store access, real variant/catalog data, Typeform configuration, model credentials, validated three-product outputs, failure recovery, native cart integration, CORS policies and deployment. The proposal was not implemented in Coffee Atlas.
 
 ## Local filesystem security boundary
 

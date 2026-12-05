@@ -2,65 +2,78 @@
 
 **Full-Stack Coffee Recommendation Application**
 
-Coffee Atlas transforms customer preferences into personalized coffee recommendations using explainable ranking algorithms. Built with Python, Flask and SQLite, it integrates a responsive interface, signed webhooks, persistent recommendation records and a REST API.
+Coffee Atlas helps online coffee shoppers narrow down their choices. A short questionnaire captures their tastes and brewing habits, then the application ranks a sample catalog of nine coffees and recommends three.
 
-Developed from an earlier coffee-quiz prototype, this independent application demonstrates an end-to-end recommendation workflow using a synthetic product catalog.
+Built with Python, Flask and SQLite, Coffee Atlas connects the questionnaire, recommendation engine, saved results and Typeform-compatible webhook in a single application. It grew out of an earlier coffee-quiz prototype.
 
 [![Python checks](https://github.com/ryanrowe2/coffee-recommendation-prototype/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ryanrowe2/coffee-recommendation-prototype/actions/workflows/ci.yml)
 
-[Quick start](#quick-start) · [System architecture](#system-architecture) · [Recommendation algorithm](#recommendation-algorithm)
+[Quick start](#quick-start) · [System architecture](#system-architecture) · [How recommendations work](#how-recommendations-work)
 
 ## Product Demonstration
 
 ### Discover your recommendations
 
-Receive three ranked coffee recommendations with personalized explanations, transparent match scores and illustrative shopping cart links.
+See three ranked coffees, why each was selected and how its score was calculated.
 
 ![Coffee Atlas recommendation results](docs/screenshots/recommendations-desktop.png)
 
 ### Share your preferences
 
-Select your brewing method, roast, flavor notes, caffeine level, milk preference and coffee style.
+Choose your brewing method, roast, favorite flavors, caffeine level, milk preference and coffee style. Answer at least one question.
 
 ![Coffee Atlas preference interface](docs/screenshots/preference-entry-desktop.png)
 
 **Mobile experience:** [Preference form](docs/screenshots/preference-entry-mobile.png) · [Recommendation results](docs/screenshots/recommendations-mobile.png)
 
-## Core Functionality
+## How Recommendations Work
 
-- **Recommendations:** Deterministic weighted ranking, caffeine eligibility and explainable selections.
-- **User experience:** Responsive questionnaire and illustrated recommendation cards.
-- **Backend:** REST endpoints, signed webhook ingestion, input validation and structured error handling.
-- **Persistence:** Transaction-safe SQLite storage, idempotent submissions and versioned records.
-- **Commerce:** Illustrative Shopify product and cart links.
-- **Security:** HMAC verification, CSRF protection, restrictive CORS and content security policies.
+Coffee Atlas first removes inactive products and coffees that do not satisfy the selected caffeine preference. It then adds points for each matching attribute and returns the three highest-scoring products.
 
-## Technology Stack
+### Example: a bright, citrusy decaf
 
-| Component | Technologies |
-|---|---|
-| Backend | Python, Flask, Waitress |
-| Frontend | Jinja, HTML, CSS, JavaScript |
-| Database | SQLite |
-| Integrations | REST API, Typeform-compatible webhooks, Shopify-style cart links |
-| Security | HMAC-SHA256, CSRF, CORS, Content Security Policy |
-| Testing | pytest, Playwright, Coverage.py |
-| Development & CI | Git, GitHub Actions, Ruff, Docker |
+The desktop results demonstration uses pour-over, light roast, citrus, decaf and bright style. Eight of the nine catalog products are active, and three of those are decaf.
+
+| Coffee | Roast | Brew | Citrus | Caffeine | Style | Total |
+|---|---:|---:|---:|---:|---:|---:|
+| Mistline Decaf | 5 | 4 | 3 | 3 | 2 | **17** |
+| Evening Decaf | 0 | 0 | 0 | 3 | 0 | **3** |
+| Midnight Decaf | 0 | 0 | 0 | 3 | 0 | **3** |
+
+Mistline Decaf matches all five selections. Evening Decaf and Midnight Decaf match only caffeine; alphabetical order places Evening second. Each result includes a readable explanation and the points awarded for its matching attributes.
+
+### Scoring rules
+
+| Preference | Points per match |
+|---|---:|
+| Roast | 5 |
+| Brewing method | 4 |
+| Flavor notes | 3 per distinct shared flavor |
+| Caffeine | 3 |
+| Milk preference | 2 |
+| Coffee style | 2 |
+
+An unanswered question adds no points. A selected caffeine level is also an eligibility requirement, so regular coffee cannot appear in a decaf shortlist. Ties are resolved by case-insensitive title and then product key. A product with no matching attributes is shown as an exploratory alternative.
+
+The weights are fixed heuristics. Saved results include the point breakdown, algorithm version and catalog digest so that past recommendations remain readable after catalog edits.
+
+[Coffee catalog](app/data/catalog.json) · [Ranking engine](app/recommendations.py)
 
 ## System Architecture
 
-Coffee Atlas separates request handling, preference validation, recommendation logic, database persistence and presentation into modular components.
+The browser questionnaire and signed webhook feed the same recommendation engine. The engine reads the coffee catalog and ranks eligible products. Flask saves submitted results in SQLite for the results page and API.
 
 ```mermaid
 flowchart TD
-    Browser["Browser Form"] -->|CSRF protection| Flask["Flask Application"]
-    Webhook["Signed Webhook"] -->|HMAC verification| Flask
-    Flask --> Validation["Preference Validation"]
-    Validation --> Rank["Recommendation Engine"]
-    Catalog["Validated JSON Catalog"] --> Rank
-    Rank --> DB[("SQLite Database")]
-    DB --> Results["Results Interface"]
-    DB --> API["JSON API"]
+    Browser[Coffee questionnaire] --> Flask[Flask backend]
+    Webhook[Typeform-compatible webhook] --> Flask
+    Flask --> Prefs[Normalize preferences]
+    Prefs --> Rank[Filter, score and rank]
+    Catalog[Coffee catalog] --> Rank
+    Rank --> DB[(SQLite: saved results)]
+    DB --> Results[Results page]
+    DB --> API[Saved-result API]
+    Rank --> Preview[API preview: no save]
 ```
 
 | Component | Responsibility |
@@ -74,6 +87,104 @@ flowchart TD
 | [`config.py`](app/config.py) | Application configuration |
 
 [Detailed architecture and data contracts](docs/architecture.md)
+
+## Core Functionality
+
+- **Recommendations:** The same preferences and catalog produce the same rankings. Caffeine requirements are applied before scoring.
+- **Customer experience:** A responsive questionnaire and three illustrated product cards with a point-by-point explanation.
+- **Backend:** A shared preference model handles browser submissions, signed Typeform payloads and JSON API requests.
+- **Persistence:** SQLite transactions keep concurrent writes consistent. Repeated submissions with the same answers return the original result, even after catalog edits.
+- **Catalog:** Startup validation ensures at least three active products are available for each caffeine choice.
+- **Integrations and security:** Signed webhooks, example Shopify cart links, CSRF protection, CORS and content security policies.
+
+## Technology Stack
+
+| Component | Technologies |
+|---|---|
+| Backend | Python, Flask, Waitress |
+| Frontend | Jinja, HTML, CSS, JavaScript |
+| Database | SQLite |
+| Integrations | REST API, Typeform-compatible webhooks, Shopify-style cart links |
+| Security | HMAC-SHA256, CSRF, CORS, Content Security Policy |
+| Testing | pytest, Playwright, Coverage.py |
+| Development & CI | Git, GitHub Actions, Ruff, Docker |
+
+## API and Integrations
+
+| Method | Endpoint | Function |
+|---|---|---|
+| GET | `/health` | Service health |
+| GET | `/` | Preference questionnaire |
+| POST | `/demo/submit` | Validate and save preferences |
+| POST | `/typeform/webhook` | Process signed submissions |
+| POST | `/api/recommendations/preview` | Generate recommendations without persistence |
+| GET | `/api/recommendations/<response_id>` | Retrieve saved recommendations |
+| GET | `/results/<response_id>` | Display personalized results |
+
+### Example API request
+
+```bash
+curl -X POST http://127.0.0.1:5050/api/recommendations/preview \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "brew_method": "pour-over",
+    "roast_level": "light",
+    "flavor_notes": ["citrus"],
+    "caffeine_level": "decaf",
+    "style_preference": "bright"
+  }'
+```
+
+The first recommendation in the response is Mistline Decaf. Here is an excerpt of its JSON object:
+
+```json
+{
+  "rank": 1,
+  "title": "Mistline Decaf",
+  "score": 17,
+  "score_breakdown": {
+    "roast_level": 5,
+    "brew_method": 4,
+    "flavor_notes": 3,
+    "caffeine_level": 3,
+    "style_preference": 2
+  }
+}
+```
+
+The response also contains the other two ranked coffees, match explanations and example product links. The preview does not save a database record.
+
+### Integrations
+
+- **Typeform:** HMAC-SHA256 webhook verification, form validation and idempotent persistence, demonstrated using simulated submissions.
+- **Shopify:** Illustrative product and cart permalinks using example identifiers and the reserved `shop.example` domain.
+
+### Signed webhook demonstration
+
+Stop any running application instance with `Ctrl+C`. From the repository root, activate the virtual environment in both terminals and use the same private signing secret.
+
+In the first terminal, configure and restart the application:
+
+```bash
+export TYPEFORM_WEBHOOK_SECRET='example-local-secret-please-change-123'
+export TYPEFORM_FORM_ID='DEMO_COFFEE_FORM'
+python -m app
+```
+
+In the second terminal, send a signed sample submission:
+
+```bash
+export TYPEFORM_WEBHOOK_SECRET='example-local-secret-please-change-123'
+python scripts/send_mock_webhook.py
+```
+
+For PowerShell, configure environment variables using `$env:TYPEFORM_WEBHOOK_SECRET='...'` and `$env:TYPEFORM_FORM_ID='...'`.
+
+The webhook verifies signatures before processing submissions. Equivalent retries preserve existing records; conflicting submissions return HTTP 409. An unconfigured webhook returns HTTP 503.
+
+View sample results at `http://127.0.0.1:5050/results/sample-response-001`.
+
+[API contracts](docs/architecture.md) · [Mock webhook sender](scripts/send_mock_webhook.py) · [Application routes](app/routes.py)
 
 ## Quick Start
 
@@ -115,89 +226,9 @@ python -m app
 
 Open **http://127.0.0.1:5050** and submit your coffee preferences.
 
-The application binds exclusively to the loopback interface, loads the synthetic catalog and automatically initializes its SQLite database.
+The application binds exclusively to the loopback interface, loads the sample catalog and automatically initializes its SQLite database.
 
 [Advanced configuration and operations](docs/quality-and-operations.md)
-
-## Recommendation Algorithm
-
-The recommendation engine calculates weighted preference matches against active, caffeine-compatible products.
-
-| Preference | Match weight |
-|---|---:|
-| Roast level | 5 |
-| Brewing method | 4 |
-| Flavor notes | 3 per match |
-| Caffeine level | 3 |
-| Milk preference | 2 |
-| Coffee style | 2 |
-
-Validated preferences are scored against eligible products. The three highest-ranked products are returned, with case-insensitive titles and stable product identifiers resolving ties.
-
-Zero-score recommendations are labeled exploratory. Free-text notes are excluded from scoring and persistence.
-
-Saved records retain score breakdowns, explanations, a SHA-256 catalog digest and the algorithm version, preserving historical results across catalog updates.
-
-[Recommendation engine source](app/recommendations.py)
-
-## API and Integrations
-
-| Method | Endpoint | Function |
-|---|---|---|
-| GET | `/health` | Service health |
-| GET | `/` | Preference questionnaire |
-| POST | `/demo/submit` | Validate and save preferences |
-| POST | `/typeform/webhook` | Process signed submissions |
-| POST | `/api/recommendations/preview` | Generate recommendations without persistence |
-| GET | `/api/recommendations/<response_id>` | Retrieve saved recommendations |
-| GET | `/results/<response_id>` | Display personalized results |
-
-### Example API request
-
-```bash
-curl -X POST http://127.0.0.1:5050/api/recommendations/preview \
-  -H 'Content-Type: application/json' \
-  -d '{
-    "brew_method": "pour-over",
-    "roast_level": "light",
-    "flavor_notes": ["citrus", "fruity"],
-    "caffeine_level": "regular"
-  }'
-```
-
-Returns three ranked products with scores, explanations, score breakdowns and illustrative product links.
-
-### Integrations
-
-- **Typeform:** HMAC-SHA256 webhook verification, form validation and idempotent persistence, demonstrated using simulated submissions.
-- **Shopify:** Illustrative product and cart permalinks using synthetic identifiers and the reserved `shop.example` domain.
-
-### Signed webhook demonstration
-
-Stop any running application instance with `Ctrl+C`. From the repository root, activate the virtual environment in both terminals and use the same private signing secret.
-
-In the first terminal, configure and restart the application:
-
-```bash
-export TYPEFORM_WEBHOOK_SECRET='example-local-secret-please-change-123'
-export TYPEFORM_FORM_ID='DEMO_COFFEE_FORM'
-python -m app
-```
-
-In the second terminal, send a signed sample submission:
-
-```bash
-export TYPEFORM_WEBHOOK_SECRET='example-local-secret-please-change-123'
-python scripts/send_mock_webhook.py
-```
-
-For PowerShell, configure environment variables using `$env:TYPEFORM_WEBHOOK_SECRET='...'` and `$env:TYPEFORM_FORM_ID='...'`.
-
-The webhook verifies signatures before processing submissions. Equivalent retries preserve existing records; conflicting submissions return HTTP 409. An unconfigured webhook returns HTTP 503.
-
-View sample results at `http://127.0.0.1:5050/results/sample-response-001`.
-
-[API contracts](docs/architecture.md) · [Mock webhook sender](scripts/send_mock_webhook.py) · [Application routes](app/routes.py)
 
 ## Testing and Engineering Quality
 
@@ -219,7 +250,7 @@ Complete, zero-skip release verification:
 python scripts/verify_release.py
 ```
 
-### Certified results
+### Previous release certification
 
 | Passing tests | Application coverage | CI jobs passed |
 |---:|---:|---:|
@@ -229,7 +260,7 @@ python scripts/verify_release.py
 
 ## Project Background
 
-Originally conceived for an e-commerce storefront, Coffee Atlas uses synthetic product data to preserve commercial confidentiality. Proposed production extensions include native Shopify integration, AI-powered ranking, customer feedback and deployment infrastructure.
+The original Flask prototype accepted a coffee questionnaire, ranked three products and generated Shopify-style links. Coffee Atlas expands it into a standalone application with nine sample products, a responsive interface, shared scoring logic, durable recommendation records and automated tests. The earlier storefront integration plan is documented separately in [Original Project Scope](docs/original-scope-vs-prototype.md).
 
 ## Documentation
 
@@ -242,4 +273,4 @@ Originally conceived for an e-commerce storefront, Coffee Atlas uses synthetic p
 | [Release Acceptance](docs/release-acceptance.md) | Reproducible verification procedures |
 | [Verification Evidence](docs/evidence) | Certification reports and recorded results |
 
-**Usage:** Local demonstration with synthetic data. Public deployment requires additional authentication, privacy and infrastructure controls.
+**Usage:** Local demonstration using a sample catalog. Public deployment requires additional authentication, privacy and infrastructure controls.
