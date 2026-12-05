@@ -18,13 +18,15 @@ See three ranked coffees, why each was selected and how its score was calculated
 
 ![Coffee Atlas recommendation results](docs/screenshots/recommendations-desktop.png)
 
+[View the expanded score breakdown](docs/screenshots/score-breakdown.png)
+
 ### Share your preferences
 
 Choose your brewing method, roast, favorite flavors, caffeine level, milk preference and coffee style. Answer at least one question.
 
 ![Coffee Atlas preference interface](docs/screenshots/preference-entry-desktop.png)
 
-**Mobile experience:** [Preference form](docs/screenshots/preference-entry-mobile.png) · [Recommendation results](docs/screenshots/recommendations-mobile.png)
+**Mobile experience:** [Preference form](docs/screenshots/preference-entry-mobile.png) · [Recommendation results (decaf-only example)](docs/screenshots/recommendations-mobile.png)
 
 ## How Recommendations Work
 
