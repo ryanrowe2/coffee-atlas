@@ -1,8 +1,15 @@
 from copy import deepcopy
+from itertools import combinations, product as cartesian_product
 import pytest
 
-from app.preferences import normalize_preferences
-from app.recommendations import WEIGHTS, cart_preview_url, rank_recommendations, score_product
+from app.preferences import OPTIONS, STYLE_OPTIONS, Preferences, normalize_preferences
+from app.recommendations import (
+    WEIGHTS,
+    _describe_match,
+    cart_preview_url,
+    rank_recommendations,
+    score_product,
+)
 
 
 def test_weights_preserve_original_algorithm():
@@ -142,3 +149,105 @@ def test_negative_free_text_is_not_scored(catalog):
     p = normalize_preferences({"roast_level": "dark", "extra_notes": "I hate bold coffee"})
     bold = next(x for x in catalog if x["key"] == "bold_nightfall")
     assert score_product(bold, p)[1] == {"roast_level": 5}
+
+
+def test_natural_description_for_bright_decaf(catalog):
+    prefs = normalize_preferences(
+        {
+            "style_preference": "bright",
+            "roast_level": "light",
+            "caffeine_level": "decaf",
+            "flavor_notes": ["citrus"],
+            "brew_method": "pour-over",
+        }
+    )
+    result = rank_recommendations(prefs, catalog)[0]
+    assert result["product_key"] == "bright_mistline"
+    assert result["why"] == "A bright, light-roast decaf with citrus notes, suited to pour-over brewing."
+    assert result["score"] == 17
+
+
+def test_description_excludes_unmatched_and_unspecified_traits(catalog):
+    coffee = next(item for item in catalog if item["key"] == "bright_mistline")
+    prefs = normalize_preferences(
+        {
+            "style_preference": "bold",
+            "roast_level": "dark",
+            "brew_method": "espresso",
+            "flavor_notes": ["citrus", "earthy"],
+            "milk_preference": "dairy",
+        }
+    )
+    score, breakdown, _ = score_product(coffee, prefs)
+    assert score == 3
+    assert breakdown == {"flavor_notes": 3}
+    assert _describe_match(coffee, prefs, breakdown) == "A coffee with citrus notes."
+
+
+def test_description_covers_every_match_pattern(catalog):
+    coffee = next(item for item in catalog if item["key"] == "bright_mistline")
+    choices = {
+        "style_preference": ("bold", "bright"),
+        "roast_level": ("dark", "light"),
+        "caffeine_level": ("regular", "decaf"),
+        "flavor_notes": (("earthy",), ("citrus",)),
+        "brew_method": ("espresso", "pour-over"),
+        "milk_preference": ("dairy", "black"),
+    }
+    tokens = ("bright", "light-roast", "decaf", "citrus", "pour-over", "drinking black")
+    for mask in cartesian_product((0, 1), repeat=len(choices)):
+        prefs = Preferences(
+            **{key: options[bit] for (key, options), bit in zip(choices.items(), mask, strict=True)}
+        )
+        score, breakdown, _ = score_product(coffee, prefs)
+        description = _describe_match(coffee, prefs, breakdown)
+        assert set(breakdown) == {key for key, bit in zip(choices, mask, strict=True) if bit}
+        assert score == sum(breakdown.values())
+        assert description.endswith(".") and ";" not in description
+        assert "  " not in description
+        for token, bit in zip(tokens, mask, strict=True):
+            assert (token in description) == bool(bit)
+        if not any(mask):
+            assert description == "An alternative to explore, though none of your selected preferences match."
+
+
+def test_all_supported_choice_labels_and_flavor_subsets(catalog):
+    coffee = deepcopy(catalog[0])
+    coffee["traits"] = {key: list(values) for key, values in OPTIONS.items()}
+    expected = {
+        "brew_method": (
+            "pour-over brewing",
+            "drip brewing",
+            "making espresso",
+            "French press brewing",
+            "making cold brew",
+            "multiple brewing methods",
+        ),
+        "roast_level": ("light-roast", "medium-roast", "dark-roast"),
+        "caffeine_level": ("regular caffeine", "high-caffeine", "decaf"),
+        "milk_preference": (
+            "drinking black",
+            "serving with dairy milk",
+            "serving with non-dairy milk",
+            "your preferred way of serving coffee",
+        ),
+    }
+    for key, labels in expected.items():
+        for value, label in zip(OPTIONS[key], labels, strict=True):
+            prefs = normalize_preferences({key: value})
+            _, breakdown, _ = score_product(coffee, prefs)
+            assert label in _describe_match(coffee, prefs, breakdown)
+    for style in STYLE_OPTIONS:
+        coffee["style"] = style
+        prefs = normalize_preferences({"style_preference": style})
+        _, breakdown, _ = score_product(coffee, prefs)
+        assert _describe_match(coffee, prefs, breakdown) == f"A {style} coffee."
+    flavors = OPTIONS["flavor_notes"]
+    for count in range(1, len(flavors) + 1):
+        for subset in combinations(flavors, count):
+            prefs = normalize_preferences({"flavor_notes": list(subset)})
+            _, breakdown, _ = score_product(coffee, prefs)
+            description = _describe_match(coffee, prefs, breakdown)
+            assert description.startswith("A coffee with ") and description.endswith(" notes.")
+            assert all((flavor in description) == (flavor in subset) for flavor in flavors)
+            assert ";" not in description
