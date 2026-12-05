@@ -14,16 +14,16 @@
     "height": 844
   },
   "captures": {
-    "recommendation-cards.png": "dccbfe68e668bd79781672ce54b3fca6b020d0a9f6a98a8135bb91401b2a1fc7",
+    "recommendation-cards.png": "7abbcf65d3d29da0eca3357dc602539db917585af37ccdd187e50615b807528a",
     "preference-entry-desktop.png": "de9aec90cdbb1353f7c2c7522b5ca325f23d1e864fee9d83fdf638b149f2db94",
     "preference-entry-mobile.png": "62e742d984f913d79688a4ee3b226e692a7ddf9f85186fc5142e145f4dab2819",
     "preference-form.png": "3e5b0e691d49d44a0a477cee6a226df4df87bd1e0cf958e98b80ec529b7fb938",
-    "recommendations-desktop.png": "4beb5f96031329abf9d7a9a95860fa911fc69689c742c84cbc7465d921129955",
-    "recommendations-mobile.png": "d994cc45e83053281748a660ecb4ed5d2b535cac27753e8ab1d8b956428f7bc9"
+    "recommendations-desktop.png": "5cf1f71d70436dfde73120d3faf14db6839804995f4c1c75023612c3ec6e2786",
+    "recommendations-mobile.png": "88cdf7ceedc0648c37132d42f828fdab67810cdaebaae0141c9df9f0bf87fb0d"
   },
   "source_release": "1.0.3",
-  "source_commit": "60c4c8050765d0353b471e662286fa809d1de9de",
-  "workflow_run": "https://github.com/ryanrowe2/coffee-recommendation-prototype/actions/runs/47484457711",
-  "artifact_id": 15917611794,
-  "artifact_sha256": "cdbc5c949ae4aeaef07243e9b4e4eb70b2f76ae917627ff74637abc32c335b25"
+  "source_commit": "0b73820156a8ea4005551953743702cd37e6588c",
+  "workflow_run": "https://github.com/ryanrowe2/coffee-recommendation-prototype/actions/runs/47486377605",
+  "artifact_id": 15918167809,
+  "artifact_sha256": "eb12bd261d9de291a55cdb23ddab92f6a8abd15b3c01491fc4a318290bf1badf"
 }
