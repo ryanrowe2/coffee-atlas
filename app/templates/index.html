@@ -6,7 +6,7 @@
   <div class="hero-grid">
     <div class="hero-copy">
       <h1>Better coffee<br>starts with <em>you.</em></h1>
-      <p class="hero-description">Tell us what you love in a cup. Our transparent recommendation engine will find three coffees from a curated, fictional catalog—ranked for your taste.</p>
+      <p class="hero-description">Find three coffees that suit your taste.</p>
       <div class="hero-proof" aria-label="Recommendation steps">
         <span class="proof-step"><span class="proof-circle">01</span><span class="proof-label">Share your preferences</span></span>
         <span class="proof-arrow" aria-hidden="true">→</span>
@@ -31,7 +31,6 @@
     <div class="field-row"><div class="field-num">04</div><div class="field-body"><label for="caffeine_level">How much of a kick?</label><p class="field-hint">Find what fits your day.</p><select name="caffeine_level" id="caffeine_level"><option value="">No preference</option>{% for value in ['regular','high-caffeine','decaf'] %}<option value="{{ value }}" {% if form.get('caffeine_level') == value %}selected{% endif %}>{{ value|replace('-', ' ')|title }}</option>{% endfor %}</select></div></div>
     <div class="field-row"><div class="field-num">05</div><div class="field-body"><fieldset><legend>How do you take it?</legend><p class="field-hint">Straight up or softened.</p><div class="pill-group">{% for value in ['black','dairy','non-dairy','other'] %}<label class="choice-pill"><input type="radio" name="milk_preference" value="{{ value }}" {% if form.get('milk_preference') == value %}checked{% endif %}><span>{{ value|replace('-', ' ')|title }}</span></label>{% endfor %}</div></fieldset></div></div>
     <div class="field-row"><div class="field-num">06</div><div class="field-body"><label for="style_preference">Your coffee style?</label><p class="field-hint">Choose your preferred coffee style.</p><select id="style_preference" name="style_preference"><option value="">No style preference</option>{% for value in ['bright','balanced','bold'] %}<option value="{{ value }}" {% if form.get('style_preference') == value %}selected{% endif %}>{{ value|title }}</option>{% endfor %}</select></div></div>
-    <div class="field-row"><div class="field-num">07</div><div class="field-body"><label for="extra_notes">Anything else? <span class="optional">(optional)</span></label><p class="field-hint">Only the selections above affect your recommendations. Notes are discarded.</p><textarea id="extra_notes" name="extra_notes" maxlength="200" rows="2" placeholder="Optional feedback for your own reference; not processed">{{ form.get('extra_notes') or '' }}</textarea></div></div>
     <div class="form-bottom"><button class="primary-btn" type="submit">Find my three coffees <span aria-hidden="true">↗</span></button><p>Free, instant &amp; fully local · Choose at least one structured preference</p></div>
   </form>
 </div></section>
