@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Your coffee matches · Coffee Atlas{% endblock %}
 {% block main %}
-<section class="results-hero container"><div class="eyebrow"><span class="eyebrow-bar"></span> YOUR CURATED LINEUP</div><div class="results-title-row"><div><h1>Your coffee <em>shortlist.</em></h1><p>Three ranked coffees from a fictional catalog. Match scores are traceable; exploratory alternatives are labeled when no selected preference matches.</p></div><div class="three-match"><span>03</span><small>RANKED<br>SUGGESTIONS</small></div></div></section>
+<section class="results-hero container"><div class="eyebrow"><span class="eyebrow-bar"></span> YOUR CURATED LINEUP</div><div class="results-title-row"><div><h1>Your coffee <em>shortlist.</em></h1><p>Ranked by your preferences.</p></div><div class="three-match"><span>03</span><small>RANKED<br>SUGGESTIONS</small></div></div></section>
 <section class="container results-layout"><div class="results-main"><div class="result-grid">
 {% for product in result.recommendations %}
   <article class="product-card"><div class="product-visual palette-{{ product.palette }}"><div class="product-badge">{% if product.match_quality == 'exploratory' %}EXPLORATORY{% elif product.rank == 1 %}TOP MATCH{% else %}MATCH {{ '%02d'|format(product.rank) }}{% endif %}</div>

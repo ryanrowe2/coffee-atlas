@@ -24,7 +24,8 @@ def test_landing_template_renders_csrf_input():
     assert 'name="csrf_token" value="example-csrf"' in html
     assert 'name="form_nonce" value="example-nonce"' in html
     assert 'name="flavor_notes"' in html
-    assert 'name="extra_notes"' in html
+    assert 'name="extra_notes"' not in html
+    assert "Find three coffees that suit your taste." in html
 
 
 def test_results_template_three_ranked_cards_and_api_link(catalog):
@@ -46,6 +47,7 @@ def test_results_template_three_ranked_cards_and_api_link(catalog):
     assert 'href="/api/recommendations/example0001"' in html
     assert "Sunbeam Citrus" in html
     assert "These are fictional coffees" in html
+    assert "Ranked by your preferences." in html
 
 
 def test_product_data_escaped_in_result(catalog):

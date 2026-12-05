@@ -26,8 +26,6 @@ Select your brewing method, roast, flavor notes, caffeine level, milk preference
 
 **Mobile experience:** [Preference form](docs/screenshots/preference-entry-mobile.png) · [Recommendation results](docs/screenshots/recommendations-mobile.png)
 
-*December 4, 2026 demonstration captures. [Screenshot provenance](docs/screenshots/provenance.json) · [Latest browser validation](https://github.com/ryanrowe2/coffee-recommendation-prototype/actions/workflows/ci.yml)*
-
 ## Core Functionality
 
 - **Recommendations:** Deterministic weighted ranking, caffeine eligibility and explainable selections.
