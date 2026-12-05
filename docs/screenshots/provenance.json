@@ -24,7 +24,7 @@
   },
   "source_release": "1.0.3",
   "source_commit": "7d160b40bc6d2be4d079b7853d6ac1bfaa11caae",
-  "workflow_run": "https://github.com/ryanrowe2/coffee-recommendation-prototype/actions/runs/47492304850",
+  "workflow_run": "https://github.com/ryanrowe2/coffee-atlas/actions/runs/47492304850",
   "artifact_id": 15921166313,
   "artifact_sha256": "b16d4e1406af0595ecdcca97be816c7d9de5e90698b4174106916562090dcb35"
 }
