@@ -99,7 +99,7 @@ def _describe_match(product: dict[str, Any], prefs: Preferences, breakdown: dict
             }[prefs.milk_preference]
         )
     if uses:
-        description += (", suited to " if adjectives or details or noun == "decaf" else " suited to ")
+        description += ", suited to " if adjectives or details or noun == "decaf" else " suited to "
         description += _join_words(uses)
     return description + "."
 

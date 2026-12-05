@@ -1,5 +1,5 @@
 from copy import deepcopy
-from itertools import combinations, product
+from itertools import combinations, product as cartesian_product
 import pytest
 
 from app.preferences import OPTIONS, STYLE_OPTIONS, Preferences, normalize_preferences
@@ -195,7 +195,7 @@ def test_description_covers_every_match_pattern(catalog):
         "milk_preference": ("dairy", "black"),
     }
     tokens = ("bright", "light-roast", "decaf", "citrus", "pour-over", "drinking black")
-    for mask in product((0, 1), repeat=len(choices)):
+    for mask in cartesian_product((0, 1), repeat=len(choices)):
         prefs = Preferences(
             **{key: options[bit] for (key, options), bit in zip(choices.items(), mask, strict=True)}
         )
