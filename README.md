@@ -6,7 +6,7 @@ Coffee Atlas helps online coffee shoppers narrow down their choices. A short que
 
 Built with Python, Flask and SQLite, Coffee Atlas connects the questionnaire, recommendation engine, saved results and Typeform-compatible webhook in a single application. It grew out of an earlier coffee-quiz prototype.
 
-[![Python checks](https://github.com/ryanrowe2/coffee-recommendation-prototype/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ryanrowe2/coffee-recommendation-prototype/actions/workflows/ci.yml)
+[![Python checks](https://github.com/ryanrowe2/coffee-atlas/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ryanrowe2/coffee-atlas/actions/workflows/ci.yml)
 
 [Quick start](#quick-start) · [System architecture](#system-architecture) · [How recommendations work](#how-recommendations-work)
 
@@ -196,8 +196,8 @@ View sample results at `http://127.0.0.1:5050/results/sample-response-001`.
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/ryanrowe2/coffee-recommendation-prototype.git
-cd coffee-recommendation-prototype
+git clone https://github.com/ryanrowe2/coffee-atlas.git
+cd coffee-atlas
 ```
 
 ### 2. Create and activate a virtual environment
@@ -259,7 +259,7 @@ python scripts/verify_release.py
 |---:|---:|---:|
 | 270 | 95.45% | 4/4 |
 
-[Certified run](https://github.com/ryanrowe2/coffee-recommendation-prototype/actions/runs/47492304850) · [Latest CI](https://github.com/ryanrowe2/coffee-recommendation-prototype/actions) · [Release acceptance](docs/release-acceptance.md) · [Maintenance history](docs/maintenance-verification-v1.0.3.md)
+[Certified run](https://github.com/ryanrowe2/coffee-atlas/actions/runs/47492304850) · [Latest CI](https://github.com/ryanrowe2/coffee-atlas/actions) · [Release acceptance](docs/release-acceptance.md) · [Maintenance history](docs/maintenance-verification-v1.0.3.md)
 
 ## Project Background
 
