@@ -44,6 +44,66 @@ def score_product(product: dict[str, Any], prefs: Preferences) -> tuple[int, dic
     return sum(breakdown.values()), breakdown, reasons
 
 
+def _join_words(items: list[str]) -> str:
+    if len(items) <= 2:
+        return " and ".join(items)
+    return ", ".join(items[:-1]) + ", and " + items[-1]
+
+
+def _describe_match(product: dict[str, Any], prefs: Preferences, breakdown: dict[str, int]) -> str:
+    """Describe only the structured preferences that contributed to the score."""
+    if not breakdown:
+        return "An alternative to explore, though none of your selected preferences match."
+
+    adjectives = []
+    if "style_preference" in breakdown:
+        adjectives.append(prefs.style_preference)
+    if "roast_level" in breakdown:
+        adjectives.append(f"{prefs.roast_level}-roast")
+    noun = "coffee"
+    if "caffeine_level" in breakdown:
+        if prefs.caffeine_level == "decaf":
+            noun = "decaf"
+        elif prefs.caffeine_level == "high-caffeine":
+            adjectives.append("high-caffeine")
+    description = "A " + (", ".join(adjectives) + " " if adjectives else "") + noun
+
+    details = []
+    if "flavor_notes" in breakdown:
+        notes = sorted(set(prefs.flavor_notes).intersection(product["traits"]["flavor_notes"]))
+        details.append(_join_words(notes) + " notes")
+    if "caffeine_level" in breakdown and prefs.caffeine_level == "regular":
+        details.append("regular caffeine")
+    if details:
+        description += " with " + _join_words(details)
+
+    uses = []
+    if "brew_method" in breakdown:
+        uses.append(
+            {
+                "pour-over": "pour-over brewing",
+                "drip": "drip brewing",
+                "espresso": "making espresso",
+                "french press": "French press brewing",
+                "cold brew": "making cold brew",
+                "more than one": "multiple brewing methods",
+            }[prefs.brew_method]
+        )
+    if "milk_preference" in breakdown:
+        uses.append(
+            {
+                "black": "drinking black",
+                "dairy": "serving with dairy milk",
+                "non-dairy": "serving with non-dairy milk",
+                "other": "your preferred way of serving coffee",
+            }[prefs.milk_preference]
+        )
+    if uses:
+        description += (", suited to " if adjectives or details or noun == "decaf" else " suited to ")
+        description += _join_words(uses)
+    return description + "."
+
+
 def cart_preview_url(products: list[dict[str, Any]], *, store_base: str = "https://shop.example") -> str:
     """Illustrative Shopify cart permalink, not a working store integration."""
     variant_items = ",".join(f"{p['variant_id']}:1" for p in products)
@@ -68,12 +128,8 @@ def rank_recommendations(prefs: Preferences, catalog: list[dict[str, Any]]) -> l
         raise ValueError("At least three caffeine-compatible active products are required.")
     evaluated.sort(key=lambda entry: (-entry[0], entry[1], entry[2]))
     selected = []
-    for position, (score, _, _, product, breakdown, reasons) in enumerate(evaluated[:3], 1):
-        description = (
-            ("Selected for " + "; ".join(reasons) + ".")
-            if reasons
-            else ("An exploratory alternative; none of your selected preferences match this product.")
-        )
+    for position, (score, _, _, product, breakdown, _reasons) in enumerate(evaluated[:3], 1):
+        description = _describe_match(product, prefs, breakdown)
         selected.append(
             {
                 "rank": position,
