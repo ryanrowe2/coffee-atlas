@@ -1,0 +1,41 @@
+name: Transfer verified Coffee Atlas captures
+on:
+  push:
+    branches: [docs/coffee-copy-refinement]
+    paths: [.github/workflows/transfer-pr19-captures.yml]
+permissions:
+  contents: read
+jobs:
+  transfer:
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: write
+    if: github.repository == 'ryanrowe2/coffee-recommendation-prototype'
+    steps:
+      - name: Transfer exact certified image bytes into Git objects
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/ryanrowe2/coffee-recommendation-prototype/actions/artifacts/15901947555/zip > "$RUNNER_TEMP/captures.zip"
+          python3 - <<'PY'
+          import base64, hashlib, json, os, subprocess, zipfile
+          from pathlib import Path
+          archive=Path(os.environ["RUNNER_TEMP"])/"captures.zip"
+          assert hashlib.sha256(archive.read_bytes()).hexdigest()=="5c44ccaa5d74c33df47cbe96e4a91490b582bceea19bffc1e017b08f339fd71a"
+          expected={
+              "cards-live.png":"10886a59016f8676038f1060d490230b9da3f7ab5bcf5d433c269ecff6fe94cb",
+              "entry-live-desktop.png":"d400e582cc44618c2cdcf4336aee1704c715ad139e2c002de98fcace80594a94",
+              "entry-live-mobile.png":"ec122637f14d3bfd9f60e964a40f75afcc68d687f8da71dae30d9d2844a0aa41",
+              "form-live.png":"dc0b3d50ec2758201312de3bda1c21d1e2466348f58d45d83f1d1b999e8b73fe",
+              "results-live-desktop.png":"c144a166adc1d592dbfab6acf187b5f13cf2d587423b55ced120596920bfd9e1",
+              "results-live-mobile.png":"32ad06b72acb436afdc45b1fb009fcba8f0c61045dbb1f4c4a700811dca46467",
+          }
+          with zipfile.ZipFile(archive) as z:
+              for name, digest in expected.items():
+                  data=z.read(name)
+                  assert data.startswith(b"\x89PNG\r\n\x1a\n") and hashlib.sha256(data).hexdigest()==digest
+                  body=json.dumps({"content":base64.b64encode(data).decode("ascii"),"encoding":"base64"})
+                  result=json.loads(subprocess.check_output(["gh","api","--method","POST","repos/ryanrowe2/coffee-recommendation-prototype/git/blobs","--input","-"],input=body.encode()))
+                  print("CAPTURE_BLOB", name, digest, result["sha"],flush=True)
+          PY
