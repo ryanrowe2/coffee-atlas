@@ -57,7 +57,7 @@ Mistline Decaf matches all five selections. Evening Decaf and Midnight Decaf mat
 
 An unanswered question adds no points. A selected caffeine level is also an eligibility requirement, so regular coffee cannot appear in a decaf shortlist. Ties are resolved by case-insensitive title and then product key. A product with no matching attributes is shown as an exploratory alternative.
 
-The weights are fixed heuristics. Saved results include the point breakdown, algorithm version and catalog digest so that past recommendations remain readable after catalog edits.
+The weights are fixed heuristics. The application saves each result with its point breakdown, algorithm version and catalog digest. Reopening a saved result displays the original recommendations even after the catalog changes.
 
 [Coffee catalog](app/data/catalog.json) · [Ranking engine](app/recommendations.py)
 
@@ -69,6 +69,7 @@ The browser questionnaire and signed webhook feed the same recommendation engine
 flowchart TD
     Browser[Coffee questionnaire] --> Flask[Flask backend]
     Webhook[Typeform-compatible webhook] --> Flask
+    Client[JSON preview request] --> Flask
     Flask --> Prefs[Normalize preferences]
     Prefs --> Rank[Filter, score and rank]
     Catalog[Coffee catalog] --> Rank
@@ -95,7 +96,7 @@ flowchart TD
 - **Recommendations:** The same preferences and catalog produce the same rankings. Caffeine requirements are applied before scoring.
 - **Customer experience:** A responsive questionnaire and three illustrated product cards with a point-by-point explanation.
 - **Backend:** A shared preference model handles browser submissions, signed Typeform payloads and JSON API requests.
-- **Persistence:** SQLite transactions keep concurrent writes consistent. Repeated submissions with the same answers return the original result, even after catalog edits.
+- **Persistence:** SQLite transactions keep concurrent writes consistent. Retries of the same submission return its saved result, even after catalog edits.
 - **Catalog:** Startup validation ensures at least three active products are available for each caffeine choice.
 - **Integrations and security:** Signed webhooks, example Shopify cart links, CSRF protection, CORS and content security policies.
 
@@ -252,13 +253,13 @@ Complete, zero-skip release verification:
 python scripts/verify_release.py
 ```
 
-### Previous release certification
+### Explainability revision certification
 
 | Passing tests | Application coverage | CI jobs passed |
 |---:|---:|---:|
-| 265 | 95.16% | 4/4 |
+| 270 | 95.45% | 4/4 |
 
-[Certified run](https://github.com/ryanrowe2/coffee-recommendation-prototype/actions/runs/43185857273) · [Latest CI](https://github.com/ryanrowe2/coffee-recommendation-prototype/actions) · [Release acceptance](docs/release-acceptance.md) · [Maintenance history](docs/maintenance-verification-v1.0.3.md)
+[Certified run](https://github.com/ryanrowe2/coffee-recommendation-prototype/actions/runs/47492304850) · [Latest CI](https://github.com/ryanrowe2/coffee-recommendation-prototype/actions) · [Release acceptance](docs/release-acceptance.md) · [Maintenance history](docs/maintenance-verification-v1.0.3.md)
 
 ## Project Background
 
