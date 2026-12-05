@@ -70,6 +70,16 @@ def test_real_chromium_form_result_api_and_clipboard(local_config):
                     target.mkdir(exist_ok=True)
                     page.screenshot(path=str(target / "results-live-desktop.png"), full_page=True)
                     page.locator(".result-grid").screenshot(path=str(target / "cards-live.png"))
+                disclosure = page.locator(".score-breakdown").first
+                assert not disclosure.locator("dl").is_visible()
+                disclosure.locator("summary").click()
+                assert disclosure.locator("dl").is_visible()
+                assert "Coffee style" in disclosure.inner_text()
+                assert "+5" in disclosure.inner_text()
+                if os.environ.get("COFFEE_CAPTURE_BROWSER") == "1":
+                    page.screenshot(path=str(target / "score-breakdown-live.png"), full_page=True)
+                disclosure.locator("summary").click()
+                assert not disclosure.locator("dl").is_visible()
                 assert "Mistline Decaf" in page.content()
                 assert "Sunbeam Citrus" not in page.locator(".result-grid").inner_text()
                 assert (
@@ -96,6 +106,10 @@ def test_real_chromium_form_result_api_and_clipboard(local_config):
                     assert card.locator(".product-reason").inner_text() == product["why"]
                     assert card.locator(".score-value").inner_text() == f"{product['score']} pts"
                     assert product["score"] == sum(product["score_breakdown"].values())
+                    breakdown = card.locator(".score-breakdown dd")
+                    assert sorted(breakdown.all_text_contents()) == sorted(
+                        f"+{points}" for points in product["score_breakdown"].values()
+                    )
                     assert product["rank"] == index + 1
                 result_url = page.url
                 page.reload(wait_until="networkidle")
