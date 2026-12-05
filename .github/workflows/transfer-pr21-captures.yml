@@ -1,0 +1,38 @@
+name: Transfer verified Coffee Atlas PR21 captures
+on:
+  push:
+    branches: [fix/coffee-atlas-natural-explanations]
+    paths: [.github/workflows/transfer-pr21-captures.yml]
+permissions:
+  contents: read
+jobs:
+  transfer:
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: write
+    if: github.repository == 'ryanrowe2/coffee-recommendation-prototype'
+    steps:
+      - name: Transfer exact certified image bytes into Git objects
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/ryanrowe2/coffee-recommendation-prototype/actions/artifacts/15918167809/zip > "$RUNNER_TEMP/captures.zip"
+          python3 - <<'PY'
+          import base64, hashlib, json, os, subprocess, zipfile
+          from pathlib import Path
+          archive = Path(os.environ["RUNNER_TEMP"]) / "captures.zip"
+          assert hashlib.sha256(archive.read_bytes()).hexdigest() == "eb12bd261d9de291a55cdb23ddab92f6a8abd15b3c01491fc4a318290bf1badf"
+          names = ("cards-live.png", "entry-live-desktop.png", "entry-live-mobile.png", "form-live.png", "results-live-desktop.png", "results-live-mobile.png")
+          with zipfile.ZipFile(archive) as z:
+              assert set(z.namelist()) == {*names, "release-evidence.json"}
+              for name in names:
+                  data = z.read(name)
+                  assert data.startswith(b"\x89PNG\r\n\x1a\n")
+                  digest = hashlib.sha256(data).hexdigest()
+                  body = json.dumps({"content": base64.b64encode(data).decode("ascii"), "encoding": "base64"})
+                  result = json.loads(subprocess.check_output(["gh", "api", "--method", "POST", "repos/ryanrowe2/coffee-recommendation-prototype/git/blobs", "--input", "-"], input=body.encode()))
+                  git_sha = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
+                  assert git_sha == result["sha"]
+                  print("CAPTURE_BLOB", name, digest, result["sha"], flush=True)
+          PY
