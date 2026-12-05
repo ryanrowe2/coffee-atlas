@@ -2,7 +2,7 @@
 
 ## 1. Project overview
 
-The original technical starting point was a Flask-based coffee recommendation demonstration with a Typeform-compatible webhook, simple three-product catalog, deterministic matching rules, HTML recommendation rendering, local JSON persistence, and Shopify-style link construction. Separately, an internal technical plan explored a more advanced production storefront and AI architecture. This repository turns the **demonstrable local functionality** into a coherent, standalone engineering artifact.
+The original technical starting point was a Flask-based coffee recommendation demonstration with a Typeform-compatible webhook, simple three-product catalog, deterministic matching rules, HTML recommendation rendering, local JSON persistence, and Shopify-style link construction. Separately, an internal technical plan explored a more advanced production storefront and AI architecture. Coffee Atlas extends the original prototype into a standalone Flask application.
 
 The resulting application is called **Coffee Atlas**, an entirely synthetic demonstration. It is neither the original commerce storefront nor a claim of production delivery.
 
